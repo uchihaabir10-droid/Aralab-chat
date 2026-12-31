@@ -1,0 +1,596 @@
+name: Build Chat
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Make project
+        run: |
+          test -f google-services.json || { echo 'error: google-services.json repo-te nei'; exit 1; }
+          mkdir -p app/src/main/java/com/aralab/chat
+          cp google-services.json app/
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.5.2'
+              id 'com.google.gms.google-services' version '4.4.2'
+          }
+          android {
+              namespace 'com.aralab.chat'
+              compileSdk 34
+              compileOptions {
+                  encoding 'UTF-8'
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+              defaultConfig {
+                  applicationId 'com.aralab.chat'
+                  minSdk 26
+                  targetSdk 34
+                  versionCode 1
+                  versionName '1.0'
+              }
+              signingConfigs {
+                  debug {
+                      storeFile file('key.p12')
+                      storePassword 'aralab123'
+                      keyAlias 'aralab'
+                      keyPassword 'aralab123'
+                      storeType 'pkcs12'
+                  }
+              }
+          }
+          dependencies {
+              implementation platform('com.google.firebase:firebase-bom:33.7.0')
+              implementation 'com.google.firebase:firebase-auth'
+              implementation 'com.google.firebase:firebase-firestore'
+              implementation 'com.google.android.gms:play-services-auth:21.2.0'
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET" />
+            <application android:label="Aralab Chat" android:allowBackup="false"
+                android:theme="@android:style/Theme.Material.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true"
+                  android:windowSoftInputMode="adjustResize"
+                  android:configChanges="orientation|screenSize|keyboardHidden">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN" />
+                  <category android:name="android.intent.category.LAUNCHER" />
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > key.b64 <<'EOF'
+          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
+          6DpDWJ38iwICCAA=
+          EOF
+          base64 -d key.b64 > app/key.p12
+          cat > app/src/main/java/com/aralab/chat/MainActivity.java <<'EOF'
+          package com.aralab.chat;
+
+          import android.app.Activity;
+          import android.app.AlertDialog;
+          import android.content.Intent;
+          import android.graphics.*;
+          import android.graphics.drawable.GradientDrawable;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.util.Base64;
+          import android.view.*;
+          import android.widget.*;
+          import com.google.android.gms.auth.api.signin.*;
+          import com.google.android.gms.common.api.ApiException;
+          import com.google.firebase.auth.FirebaseAuth;
+          import com.google.firebase.auth.GoogleAuthProvider;
+          import com.google.firebase.firestore.*;
+          import java.io.ByteArrayOutputStream;
+          import java.io.InputStream;
+          import java.util.*;
+
+          public class MainActivity extends Activity {
+              private static final int CYAN = 0xFF00E6FF, PINK = 0xFFFF2EE6, BG = 0xFF06071A, CARD = 0xFF121636;
+              private static final String[] FANS = {"Football", "Anime", "Games", "Movie", "Series", "Music"};
+              private final FirebaseAuth auth = FirebaseAuth.getInstance();
+              private final FirebaseFirestore db = FirebaseFirestore.getInstance();
+              private final List<ListenerRegistration> listeners = new ArrayList<>();
+              private final Set<String> blocked = new HashSet<>(), picked = new HashSet<>();
+              private String screen = "", photo = "", myName = "", filter;
+              private int page;
+
+              private String me() { return auth.getCurrentUser().getUid(); }
+
+              private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
+
+              private GradientDrawable shape(int fill, int line) {
+                  GradientDrawable g = new GradientDrawable();
+                  g.setColor(fill);
+                  g.setCornerRadius(dp(22));
+                  if (line != 0) g.setStroke(dp(2), line);
+                  return g;
+              }
+
+              private TextView text(String s, int size, int color) {
+                  TextView t = new TextView(this);
+                  t.setText(s);
+                  t.setTextSize(size);
+                  t.setTextColor(color);
+                  t.setPadding(dp(10), dp(8), dp(10), dp(8));
+                  return t;
+              }
+
+              private TextView button(String s, int fill, int color, View.OnClickListener l) {
+                  TextView t = text(s, 16, color);
+                  t.setGravity(Gravity.CENTER);
+                  t.setTypeface(Typeface.DEFAULT_BOLD);
+                  t.setBackground(shape(fill, fill == CARD ? PINK : 0));
+                  t.setOnClickListener(l);
+                  return t;
+              }
+
+              private LinearLayout.LayoutParams gap(int w, int h, float weight) {
+                  LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h, weight);
+                  p.setMargins(dp(4), dp(5), dp(4), dp(5));
+                  return p;
+              }
+
+              private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
+
+              private LinearLayout open(String name) {
+                  screen = name;
+                  page++;
+                  for (ListenerRegistration r : listeners) r.remove();
+                  listeners.clear();
+                  LinearLayout root = new LinearLayout(this);
+                  root.setOrientation(LinearLayout.VERTICAL);
+                  root.setBackgroundColor(BG);
+                  root.setPadding(dp(12), dp(10), dp(12), dp(10));
+                  root.setFitsSystemWindows(true);
+                  setContentView(root);
+                  return root;
+              }
+
+              private LinearLayout scroller(LinearLayout root) {
+                  LinearLayout list = new LinearLayout(this);
+                  list.setOrientation(LinearLayout.VERTICAL);
+                  ScrollView s = new ScrollView(this);
+                  s.addView(list);
+                  root.addView(s, new LinearLayout.LayoutParams(-1, 0, 1));
+                  return list;
+              }
+
+              private void tabs(LinearLayout root) {
+                  LinearLayout bar = new LinearLayout(this);
+                  String[] names = {"Chats", "Fanbase", "Profile"};
+                  for (String n : names) {
+                      boolean on = screen.equals(n);
+                      bar.addView(button(n, on ? CYAN : CARD, on ? BG : Color.WHITE, v -> {
+                          if (n.equals("Chats")) chats();
+                          else if (n.equals("Fanbase")) people();
+                          else profile();
+                      }), gap(0, -2, 1));
+                  }
+                  root.addView(bar);
+              }
+
+              @Override
+              protected void onCreate(Bundle state) {
+                  super.onCreate(state);
+                  if (auth.getCurrentUser() == null) login(); else start();
+              }
+
+              @Override
+              protected void onDestroy() {
+                  for (ListenerRegistration r : listeners) r.remove();
+                  super.onDestroy();
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (screen.equals("Room") || screen.equals("Fanbase") || screen.equals("Profile") && !myName.isEmpty()) chats();
+                  else super.onBackPressed();
+              }
+
+              // ---------- login ----------
+              private GoogleSignInClient google() {
+                  int id = getResources().getIdentifier("default_web_client_id", "string", getPackageName());
+                  if (id == 0) return null;
+                  return GoogleSignIn.getClient(this, new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                          .requestIdToken(getString(id)).build());
+              }
+
+              private void login() {
+                  LinearLayout root = open("Login");
+                  root.setGravity(Gravity.CENTER);
+                  TextView head = text("ARALAB CHAT", 32, CYAN);
+                  head.setGravity(Gravity.CENTER);
+                  root.addView(head);
+                  TextView rules = text("Tomar fanbase, tomar adda\n\nNiyom: gali ba heranstha kora jabe na. Phone number, thikana ba password kauke diben na.", 14, Color.LTGRAY);
+                  rules.setGravity(Gravity.CENTER);
+                  root.addView(rules);
+                  root.addView(button("Google diye login", Color.WHITE, BG, v -> {
+                      GoogleSignInClient client = google();
+                      if (client == null) toast("google-services.json thik nei. Google sign-in on kore abar download korun");
+                      else startActivityForResult(client.getSignInIntent(), 1);
+                  }), gap(-1, dp(56), 0));
+              }
+
+              @Override
+              protected void onActivityResult(int req, int res, Intent data) {
+                  super.onActivityResult(req, res, data);
+                  if (req == 1) {
+                      try {
+                          GoogleSignInAccount a = GoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException.class);
+                          auth.signInWithCredential(GoogleAuthProvider.getCredential(a.getIdToken(), null))
+                                  .addOnSuccessListener(r -> start())
+                                  .addOnFailureListener(e -> toast("Login hoy ni: " + e.getMessage()));
+                      } catch (ApiException e) {
+                          toast("Login hoy ni, code " + e.getStatusCode());
+                      }
+                  } else if (req == 2 && res == RESULT_OK && data != null) {
+                      setPhoto(data.getData());
+                  }
+              }
+
+              private void start() {
+                  LinearLayout root = open("Loading");
+                  root.addView(text("Load hocche...", 18, Color.WHITE));
+                  db.collection("blocks").document(me()).collection("list").get().addOnCompleteListener(b -> {
+                      blocked.clear();
+                      if (b.isSuccessful()) for (DocumentSnapshot d : b.getResult()) blocked.add(d.getId());
+                      db.collection("users").document(me()).get().addOnSuccessListener(d -> {
+                          if (d.exists()) {
+                              read(d);
+                              chats();
+                          } else {
+                              profile();
+                          }
+                      }).addOnFailureListener(e -> {
+                          root.addView(text("Server-e jete parchi na. Internet ar rules check korun.\n" + e.getMessage(), 14, Color.LTGRAY));
+                          root.addView(button("Abar chesta", CYAN, BG, v -> start()), gap(-1, -2, 0));
+                      });
+                  });
+              }
+
+              private void read(DocumentSnapshot d) {
+                  myName = String.valueOf(d.getString("name"));
+                  photo = String.valueOf(d.getString("photo"));
+                  picked.clear();
+                  Object fans = d.get("fans");
+                  if (fans instanceof List) for (Object o : (List<?>) fans) picked.add(String.valueOf(o));
+              }
+
+              // ---------- pictures ----------
+              private View avatar(String data, String name, int size) {
+                  if (data != null && data.length() > 10) {
+                      try {
+                          byte[] raw = Base64.decode(data, Base64.DEFAULT);
+                          ImageView image = new ImageView(this);
+                          image.setImageBitmap(BitmapFactory.decodeByteArray(raw, 0, raw.length));
+                          image.setLayoutParams(new LinearLayout.LayoutParams(dp(size), dp(size)));
+                          return image;
+                      } catch (IllegalArgumentException e) {
+                          // broken picture, show the letter instead
+                      }
+                  }
+                  TextView letter = text(name == null || name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(), size / 3, Color.WHITE);
+                  letter.setGravity(Gravity.CENTER);
+                  letter.setBackground(shape(0xFF5A3CC8, 0));
+                  letter.setLayoutParams(new LinearLayout.LayoutParams(dp(size), dp(size)));
+                  return letter;
+              }
+
+              private void setPhoto(Uri uri) {
+                  try (InputStream in = getContentResolver().openInputStream(uri)) {
+                      BitmapFactory.Options o = new BitmapFactory.Options();
+                      o.inSampleSize = 4;
+                      Bitmap big = BitmapFactory.decodeStream(in, null, o);
+                      int side = Math.min(big.getWidth(), big.getHeight());
+                      Bitmap square = Bitmap.createBitmap(big, (big.getWidth() - side) / 2, (big.getHeight() - side) / 2, side, side);
+                      ByteArrayOutputStream out = new ByteArrayOutputStream();
+                      Bitmap.createScaledBitmap(square, 128, 128, true).compress(Bitmap.CompressFormat.JPEG, 70, out);
+                      photo = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+                      profile();
+                  } catch (Exception e) {
+                      toast("Chobi neya gelo na");
+                  }
+              }
+
+              // ---------- profile ----------
+              private void profile() {
+                  LinearLayout root = open("Profile");
+                  root.addView(text("PROFILE", 22, CYAN));
+                  LinearLayout body = scroller(root);
+                  body.setGravity(Gravity.CENTER_HORIZONTAL);
+                  View face = avatar(photo, myName, 110);
+                  face.setOnClickListener(v -> {
+                      Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                      i.setType("image/*");
+                      startActivityForResult(i, 2);
+                  });
+                  body.addView(face);
+                  body.addView(text("Chobi bodlate chobi-te chapun", 12, Color.GRAY));
+                  EditText name = new EditText(this);
+                  name.setHint("Tomar nam");
+                  name.setText(myName);
+                  name.setSingleLine(true);
+                  name.setTextColor(Color.WHITE);
+                  name.setHintTextColor(Color.GRAY);
+                  body.addView(name, new LinearLayout.LayoutParams(-1, -2));
+                  name.addTextChangedListener(new android.text.TextWatcher() {
+                      public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+                      public void onTextChanged(CharSequence s, int a, int b, int c) { myName = s.toString(); }
+                      public void afterTextChanged(android.text.Editable s) {}
+                  });
+                  body.addView(text("TOMAR FANBASE", 15, PINK));
+                  LinearLayout row = null;
+                  for (int i = 0; i < FANS.length; i++) {
+                      if (i % 3 == 0) {
+                          row = new LinearLayout(this);
+                          body.addView(row, new LinearLayout.LayoutParams(-1, -2));
+                      }
+                      String fan = FANS[i];
+                      TextView chip = button(fan, picked.contains(fan) ? PINK : CARD, Color.WHITE, null);
+                      chip.setOnClickListener(v -> {
+                          if (!picked.remove(fan)) picked.add(fan);
+                          chip.setBackground(shape(picked.contains(fan) ? PINK : CARD, PINK));
+                      });
+                      row.addView(chip, gap(0, -2, 1));
+                  }
+                  body.addView(button("SAVE", CYAN, BG, v -> {
+                      String n = myName.trim();
+                      if (n.length() < 2 || n.length() > 24) {
+                          toast("Nam 2 theke 24 okkhor-er moddhe din");
+                          return;
+                      }
+                      Map<String, Object> user = new HashMap<>();
+                      user.put("name", n);
+                      user.put("photo", photo);
+                      user.put("fans", new ArrayList<>(picked));
+                      db.collection("users").document(me()).set(user)
+                              .addOnSuccessListener(x -> chats())
+                              .addOnFailureListener(e -> toast("Save hoy ni: " + e.getMessage()));
+                  }), gap(-1, dp(52), 0));
+                  body.addView(button("Logout", CARD, Color.WHITE, v -> {
+                      auth.signOut();
+                      GoogleSignInClient client = google();
+                      if (client != null) client.signOut();
+                      myName = "";
+                      photo = "";
+                      picked.clear();
+                      login();
+                  }), gap(-1, -2, 0));
+                  if (!myName.isEmpty()) tabs(root);
+              }
+
+              // ---------- lists ----------
+              private void card(LinearLayout list, DocumentSnapshot user, String line) {
+                  String name = String.valueOf(user.getString("name"));
+                  LinearLayout card = new LinearLayout(this);
+                  card.setGravity(Gravity.CENTER_VERTICAL);
+                  card.setPadding(dp(10), dp(10), dp(10), dp(10));
+                  card.setBackground(shape(CARD, 0));
+                  card.addView(avatar(user.getString("photo"), name, 48));
+                  TextView t = text(name + "\n" + line, 15, Color.WHITE);
+                  t.setMaxLines(2);
+                  card.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+                  card.setOnClickListener(v -> room(user.getId(), name));
+                  list.addView(card, gap(-1, -2, 0));
+              }
+
+              private void people() {
+                  LinearLayout root = open("Fanbase");
+                  root.addView(text("FANBASE", 22, CYAN));
+                  HorizontalScrollView across = new HorizontalScrollView(this);
+                  LinearLayout chips = new LinearLayout(this);
+                  across.addView(chips);
+                  root.addView(across);
+                  List<String> all = new ArrayList<>(Arrays.asList(FANS));
+                  all.add(0, "All");
+                  for (String f : all) {
+                      boolean on = filter == null ? f.equals("All") : f.equals(filter);
+                      chips.addView(button(f, on ? PINK : CARD, Color.WHITE, v -> {
+                          filter = f.equals("All") ? null : f;
+                          people();
+                      }), gap(-2, -2, 0));
+                  }
+                  LinearLayout list = scroller(root);
+                  tabs(root);
+                  Query q = db.collection("users");
+                  if (filter != null) q = q.whereArrayContains("fans", filter);
+                  final int mine = page;
+                  q.limit(50).get().addOnSuccessListener(found -> {
+                      if (mine != page) return;
+                      for (DocumentSnapshot d : found) {
+                          if (d.getId().equals(me()) || blocked.contains(d.getId())) continue;
+                          Object fans = d.get("fans");
+                          card(list, d, fans instanceof List ? android.text.TextUtils.join(", ", (List<?>) fans) : "");
+                      }
+                      if (list.getChildCount() == 0) list.addView(text("Ekhono keu nei. Bondhuke app-ta pathan!", 15, Color.LTGRAY));
+                  }).addOnFailureListener(e -> toast(e.getMessage()));
+              }
+
+              private void chats() {
+                  LinearLayout root = open("Chats");
+                  root.addView(text("CHATS", 22, CYAN));
+                  LinearLayout list = scroller(root);
+                  tabs(root);
+                  final int mine = page;
+                  listeners.add(db.collection("chats").whereArrayContains("users", me()).addSnapshotListener((found, error) -> {
+                      if (found == null || mine != page) return;
+                      list.removeAllViews();
+                      List<DocumentSnapshot> docs = new ArrayList<>(found.getDocuments());
+                      Collections.sort(docs, (a, b) -> Long.compare(when(b), when(a)));
+                      for (DocumentSnapshot c : docs) {
+                          List<?> users = (List<?>) c.get("users");
+                          String other = String.valueOf(users.get(0).equals(me()) ? users.get(1) : users.get(0));
+                          if (blocked.contains(other)) continue;
+                          LinearLayout slot = new LinearLayout(this);
+                          slot.setOrientation(LinearLayout.VERTICAL);
+                          list.addView(slot);
+                          db.collection("users").document(other).get().addOnSuccessListener(u -> {
+                              if (u.exists()) card(slot, u, String.valueOf(c.getString("last")));
+                          });
+                      }
+                      if (docs.isEmpty()) list.addView(text("Kono chat nei. Fanbase theke kauke bachai korun.", 15, Color.LTGRAY));
+                  }));
+              }
+
+              private long when(DocumentSnapshot d) {
+                  Date t = d.getDate("time", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                  return t == null ? 0 : t.getTime();
+              }
+
+              // ---------- chat room ----------
+              private void room(String other, String name) {
+                  LinearLayout root = open("Room");
+                  LinearLayout top = new LinearLayout(this);
+                  TextView head = text("‹  " + name, 19, CYAN);
+                  head.setOnClickListener(v -> chats());
+                  top.addView(head, new LinearLayout.LayoutParams(0, -2, 1));
+                  top.addView(button("Report", CARD, Color.WHITE, v -> report(other)), gap(-2, -2, 0));
+                  top.addView(button("Block", CARD, PINK, v -> block(other, name)), gap(-2, -2, 0));
+                  root.addView(top);
+                  LinearLayout list = new LinearLayout(this);
+                  list.setOrientation(LinearLayout.VERTICAL);
+                  ScrollView scroll = new ScrollView(this);
+                  scroll.addView(list);
+                  root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+                  LinearLayout bottom = new LinearLayout(this);
+                  EditText input = new EditText(this);
+                  input.setHint("Message likhun");
+                  input.setTextColor(Color.WHITE);
+                  input.setHintTextColor(Color.GRAY);
+                  input.setMaxLines(4);
+                  input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(500)});
+                  bottom.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
+                  String[] pair = {me(), other};
+                  Arrays.sort(pair);
+                  DocumentReference chat = db.collection("chats").document(pair[0] + "_" + pair[1]);
+                  bottom.addView(button("SEND", CYAN, BG, v -> {
+                      String s = input.getText().toString().trim();
+                      if (s.isEmpty()) return;
+                      input.setText("");
+                      Map<String, Object> message = new HashMap<>();
+                      message.put("from", me());
+                      message.put("text", s);
+                      message.put("time", FieldValue.serverTimestamp());
+                      Map<String, Object> summary = new HashMap<>();
+                      summary.put("users", Arrays.asList(pair[0], pair[1]));
+                      summary.put("last", s);
+                      summary.put("time", FieldValue.serverTimestamp());
+                      WriteBatch batch = db.batch();
+                      batch.set(chat.collection("messages").document(), message);
+                      batch.set(chat, summary);
+                      batch.commit().addOnFailureListener(e -> toast("Message jay ni"));
+                  }), gap(-2, -2, 0));
+                  root.addView(bottom);
+                  final int mine = page;
+                  listeners.add(chat.collection("messages").orderBy("time").limitToLast(50).addSnapshotListener((found, error) -> {
+                      if (found == null || mine != page) return;
+                      list.removeAllViews();
+                      for (DocumentSnapshot d : found.getDocuments()) {
+                          boolean my = me().equals(d.getString("from"));
+                          TextView bubble = text(String.valueOf(d.getString("text")), 16, my ? BG : Color.WHITE);
+                          bubble.setBackground(shape(my ? CYAN : CARD, 0));
+                          bubble.setMaxWidth(dp(260));
+                          LinearLayout.LayoutParams p = gap(-2, -2, 0);
+                          p.gravity = my ? Gravity.END : Gravity.START;
+                          list.addView(bubble, p);
+                      }
+                      scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+                  }));
+              }
+
+              private void report(String other) {
+                  String[] why = {"Gali / heranstha", "Kharap chobi ba lekha", "Fake account", "Onno kichu"};
+                  new AlertDialog.Builder(this).setTitle("Keno report korchen?").setItems(why, (d, w) -> {
+                      Map<String, Object> r = new HashMap<>();
+                      r.put("by", me());
+                      r.put("about", other);
+                      r.put("reason", why[w]);
+                      r.put("time", FieldValue.serverTimestamp());
+                      db.collection("reports").add(r).addOnSuccessListener(x -> toast("Report pathano holo"));
+                  }).show();
+              }
+
+              private void block(String other, String name) {
+                  new AlertDialog.Builder(this).setTitle(name + "-ke block korben?")
+                          .setNegativeButton("Na", null)
+                          .setPositiveButton("Block", (d, w) -> {
+                              db.collection("blocks").document(me()).collection("list").document(other)
+                                      .set(Collections.singletonMap("on", true));
+                              blocked.add(other);
+                              chats();
+                          }).show();
+              }
+          }
+          EOF
+      - name: Build
+        run: gradle :app:assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AralabChat
+          path: app/build/outputs/apk/debug/app-debug.apk

@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "724831014044",
+    "project_id": "aralab-chat",
+    "storage_bucket": "aralab-chat.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:724831014044:android:14e93ccc92eb4a3564f159",
+        "android_client_info": {
+          "package_name": "com.aralab.chat"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "724831014044-2aotj85cogq589f3egc6nm9rqdkqnjc6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aralab.chat",
+            "certificate_hash": "7b73519457c0fa5110c7da55d9aca914e2caa68b"
+          }
+        },
+        {
+          "client_id": "724831014044-u493hrngk0fd7mt70adcrb058q0pdtmt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAmYuG-57ILu9l0iK67uCfqdo5QhHxVWT0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "724831014044-u493hrngk0fd7mt70adcrb058q0pdtmt.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
